@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Sanal ortam
+.venv/
+venv/
+env/
+
+# Büyük veri setleri ve üretilen indeks dosyaları
+data/*
+!data/.gitkeep
+*.bin
+*.idx
+
+# İşletim sistemi & IDE
+.DS_Store
+.vscode/
+.idea/
