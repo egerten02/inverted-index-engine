@@ -201,4 +201,4 @@ class InvertedIndex(BaseInvertedIndex):
                 bin_file.seek(info["offset"])
                 raw_bytes = bin_file.read(info["length"])
                 self._index[term] = self._codec.decode(raw_bytes)
-                self._collection_freq[term] = int(info("cf"))
+                self._collection_freq[term] = int(info["cf"])
