@@ -1,0 +1,4 @@
+list_size,standard_comparisons,skip_comparisons,comparison_reduction_pct,standard_ms,skip_ms
+100,97,97,0.0,0.012,0.0166
+1000,961,781,18.73,0.1287,0.1408
+5000,4801,1765,63.24,0.6414,0.3172

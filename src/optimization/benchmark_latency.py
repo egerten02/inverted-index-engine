@@ -1,7 +1,14 @@
+import csv
 import math
+from pathlib import Path
 import time
 from dataclasses import dataclass
 from typing import Dict, List, Tuple
+
+import matplotlib.pyplot as plt
+import numpy as np
+
+DOCS_DIR = Path("docs")
 
 
 @dataclass
@@ -127,6 +134,109 @@ def format_markdown_table(results: List[BenchmarkResult]) -> str:
     return "\n".join(lines)
 
 
-if __name__ == "__main__":
+def plot_comparisons(results: List[BenchmarkResult], output_path: Path) -> None:
+    labels = [f"N={r.list_size}" for r in results]
+    std_cmp = [r.standard_comparisons for r in results]
+    skip_cmp = [r.skip_comparisons for r in results]
+
+    x = np.arange(len(labels))
+    width = 0.34
+
+    fig, ax = plt.subplots(figsize=(8, 5.5))
+    bars1 = ax.bar(x - width / 2, std_cmp, width, label="Standart Kesişim", color="#d62728", alpha=0.85)
+    bars2 = ax.bar(x + width / 2, skip_cmp, width, label="Skip Pointer Kesişim", color="#2ca02c", alpha=0.9)
+
+    ax.set_title("Skip Pointer Karşılaştırma Sayısı Analizi")
+    ax.set_ylabel("Karşılaştırma Sayısı")
+    ax.set_xlabel("Liste Boyutu (N)")
+    ax.set_xticks(x)
+    ax.set_xticklabels(labels)
+    ax.grid(axis="y", linestyle=":", alpha=0.6)
+    ax.legend()
+
+    for bar in bars1:
+        h = bar.get_height()
+        ax.annotate(f"{int(h)}", (bar.get_x() + bar.get_width() / 2, h),
+                    ha="center", va="bottom", fontsize=9)
+    for bar, r in zip(bars2, results):
+        h = bar.get_height()
+        ax.annotate(f"{int(h)}\n(-{r.comparison_reduction_pct:.1f}%)",
+                    (bar.get_x() + bar.get_width() / 2, h),
+                    ha="center", va="bottom", fontsize=9)
+
+    plt.tight_layout()
+    plt.savefig(output_path, dpi=300)
+    plt.close()
+
+
+def plot_latency(results: List[BenchmarkResult], output_path: Path) -> None:
+    labels = [f"N={r.list_size}" for r in results]
+    std_ms = [r.standard_ms for r in results]
+    skip_ms = [r.skip_ms for r in results]
+
+    x = np.arange(len(labels))
+    width = 0.34
+
+    fig, ax = plt.subplots(figsize=(8, 5.5))
+    bars1 = ax.bar(x - width / 2, std_ms, width, label="Standart Kesişim", color="#1f77b4", alpha=0.85)
+    bars2 = ax.bar(x + width / 2, skip_ms, width, label="Skip Pointer Kesişim", color="#ff7f0e", alpha=0.9)
+
+    ax.set_title("Skip Pointer Hız (ms) Karşılaştırması")
+    ax.set_ylabel("Ortalama Süre (ms)")
+    ax.set_xlabel("Liste Boyutu (N)")
+    ax.set_xticks(x)
+    ax.set_xticklabels(labels)
+    ax.grid(axis="y", linestyle=":", alpha=0.6)
+    ax.legend()
+
+    for bar in bars1:
+        h = bar.get_height()
+        ax.annotate(f"{h:.4f} ms", (bar.get_x() + bar.get_width() / 2, h),
+                    ha="center", va="bottom", fontsize=8.5)
+    for bar in bars2:
+        h = bar.get_height()
+        ax.annotate(f"{h:.4f} ms", (bar.get_x() + bar.get_width() / 2, h),
+                    ha="center", va="bottom", fontsize=8.5)
+
+    plt.tight_layout()
+    plt.savefig(output_path, dpi=300)
+    plt.close()
+
+
+def save_summary_csv(results: List[BenchmarkResult], output_path: Path) -> None:
+    with output_path.open("w", newline="", encoding="utf-8") as csv_file:
+        writer = csv.writer(csv_file)
+        writer.writerow([
+            "list_size",
+            "standard_comparisons",
+            "skip_comparisons",
+            "comparison_reduction_pct",
+            "standard_ms",
+            "skip_ms",
+        ])
+        for r in results:
+            writer.writerow([
+                r.list_size,
+                r.standard_comparisons,
+                r.skip_comparisons,
+                round(r.comparison_reduction_pct, 2),
+                round(r.standard_ms, 4),
+                round(r.skip_ms, 4),
+            ])
+
+
+def main() -> None:
+    DOCS_DIR.mkdir(parents=True, exist_ok=True)
     summary = run_benchmark([100, 1000, 5000])
+
+    print("=== DENEY PAKETİ B ÖZETİ ===")
     print(format_markdown_table(summary))
+
+    plot_comparisons(summary, DOCS_DIR / "skip_pointer_comparisons.png")
+    plot_latency(summary, DOCS_DIR / "skip_pointer_latency.png")
+    save_summary_csv(summary, DOCS_DIR / "benchmark_b_summary.csv")
+    print(f"\nGrafikler ve CSV tablosu '{DOCS_DIR}/' klasörüne kaydedildi.")
+
+
+if __name__ == "__main__":
+    main()
